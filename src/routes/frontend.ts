@@ -275,6 +275,9 @@ frontend.get('/', async (c) => {
       const hit = await edgeCache.match(cacheKey);
       if (hit) {
         const res = new Response(hit.body, hit);
+        res.headers.set('Cache-Control', 'private, no-store, no-cache, max-age=0, must-revalidate');
+        res.headers.set('CDN-Cache-Control', 'no-store');
+        res.headers.set('Pragma', 'no-cache');
         res.headers.set('X-Cache', 'HIT');
         return res;
       }
@@ -414,14 +417,19 @@ frontend.get('/', async (c) => {
 </div>
 </div>`;
 
-  // 首页可被 Cloudflare 缓存（用户上传/删除后等待缓存过期即可刷新）
+  // 首页可被 Worker Cache 缓存，但不让浏览器缓存 HTML：
+  // 上传/删除后 purgeHomeCache 删除当前 PoP 缓存，刷新即可看到新文件。
   const res = c.html(publicLayout(title, body, siteUrlStr, isMine ? 'mine' : 'index', false, config.title, config.tongji));
-  res.headers.set('Cache-Control', 'public, max-age=300, s-maxage=300');
-  res.headers.set('CDN-Cache-Control', 'public, max-age=300');
+  res.headers.set('Cache-Control', 'private, no-store, no-cache, max-age=0, must-revalidate');
+  res.headers.set('CDN-Cache-Control', 'no-store');
+  res.headers.set('Pragma', 'no-cache');
   res.headers.set('X-Cache', 'MISS');
   if (cacheable && edgeCache && cacheKey) {
     try {
-      c.executionCtx.waitUntil(edgeCache.put(cacheKey, res.clone()));
+      const cacheRes = res.clone();
+      cacheRes.headers.set('Cache-Control', 'public, max-age=30, s-maxage=30');
+      cacheRes.headers.set('CDN-Cache-Control', 'public, max-age=30');
+      c.executionCtx.waitUntil(edgeCache.put(cacheKey, cacheRes));
     } catch {}
   }
   return res;

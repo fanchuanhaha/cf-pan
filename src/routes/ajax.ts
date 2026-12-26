@@ -449,7 +449,7 @@ async function handleUploadPart(c: any) {
   const id = await insertFile(db, {
     name: realName, type: ext, size: realSize, hash, ip, hide: 0, pwd: null, uid: 0,
   });
-  purgeHomeCache(c);
+  await purgeHomeCache(c);
 
   // 鉴黄
   if (config.green_check > 0) {
@@ -588,7 +588,7 @@ async function handleCompleteUpload(c: any) {
 
   const hide = String(body['show'] || '1') === '1' ? 0 : 1;
   const id = await insertFile(db, { name, type: ext, size, hash, ip, hide, pwd, uid: 0 });
-  purgeHomeCache(c);
+  await purgeHomeCache(c);
 
   // 鉴黄
   if (config.green_check > 0) {
@@ -657,7 +657,7 @@ async function handleDeleteFile(c: any) {
 
   const ok = await deleteFile(db, row.id);
   if (ok) {
-    purgeHomeCache(c);
+    await purgeHomeCache(c);
     return jsonResult(c, { code: 0, msg: '删除文件成功！' });
   }
   return jsonError(c, '删除文件失败');

@@ -38,6 +38,10 @@ app.use('*', async (c: any, next: any) => {
     const hit = await cache.match(key);
     if (hit) {
       const res = new Response(hit.body, hit);
+      // HTML 不进入浏览器缓存，保证上传/删除后刷新立即拿到新页面
+      res.headers.set('Cache-Control', 'private, no-store, no-cache, max-age=0, must-revalidate');
+      res.headers.set('CDN-Cache-Control', 'no-store');
+      res.headers.set('Pragma', 'no-cache');
       res.headers.set('X-Cache', 'HIT');
       return res;
     }
